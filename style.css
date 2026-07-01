@@ -782,8 +782,8 @@ canvas {
     align-items: center;
     background: rgba(111, 66, 251, 0.15);
     border: 1px solid rgba(0, 255, 255, 0.3);
-    padding: clamp(1px, 1vw, 1px) clamp(15px, 2vw, 25px);
-    border-radius: px;
+    padding: clamp(8px, 1.5vw, 15px) clamp(15px, 2vw, 25px);
+    border-radius: 8px;
 }
 
 .stat-label {
@@ -1082,4 +1082,8 @@ button {
     #mobile-controls {
         padding-bottom: max(12px, env(safe-area-inset-bottom));
     }
+}
+
+.hidden {
+    display: none !important;
 }

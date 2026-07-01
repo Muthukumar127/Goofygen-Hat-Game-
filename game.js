@@ -228,6 +228,35 @@ const Sound = {
             osc.stop(time + durations[idx]);
             time += durations[idx] * 0.9;
         });
+    },
+
+    playCountdownBeep(isStart) {
+        if (!this.enabled) return;
+        this.init();
+        const ctx = this.ctx;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (isStart) {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.12);
+        }
     }
 };
 
@@ -309,6 +338,14 @@ const Music = {
         }
     }
 };
+
+function playCountdownSound(val) {
+    if (val === 0) {
+        Sound.playCountdownBeep(true);
+    } else {
+        Sound.playCountdownBeep(false);
+    }
+}
 
 // --- SPRITE IMAGE AUTO-TRIMMER ---
 function trimSprite(img) {
@@ -542,6 +579,13 @@ let survivalTime = 0;
 let distanceCovered = 0;
 let totalChessCollected = 0;
 let catchCount = 0;
+
+// --- COUNTDOWN & OBSTACLE LIMIT STATE ---
+let startCountdownActive = false;
+let startCountdownVal = 3;
+let goofyChaseDelayActive = false;
+let goofyChaseDelayTimer = 0;
+let playerObstacleHits = 0;
 
 // --- DYNAMIC CAMERA & VIEWPORT ZOOM ---
 let cameraX = 0;
@@ -1206,6 +1250,35 @@ function startGame() {
 
     updateHUD();
 
+    playerObstacleHits = 0;
+    startCountdownActive = false;
+    startCountdownVal = 3;
+    goofyChaseDelayActive = false;
+    goofyChaseDelayTimer = 0;
+
+    if (selectedCharacter === 'asro') {
+        startCountdownActive = true;
+        playCountdownSound(3);
+
+        const countInterval = setInterval(() => {
+            if (currentGameState === 'PLAYING') {
+                startCountdownVal--;
+                if (startCountdownVal === 0) {
+                    playCountdownSound(0);
+                    goofyChaseDelayActive = true;
+                    goofyChaseDelayTimer = 2.0;
+                } else if (startCountdownVal < 0) {
+                    startCountdownActive = false;
+                    clearInterval(countInterval);
+                } else {
+                    playCountdownSound(startCountdownVal);
+                }
+            } else if (currentGameState !== 'PAUSED') {
+                clearInterval(countInterval);
+            }
+        }, 1000);
+    }
+
     document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
     document.getElementById('hud-overlay').style.display = 'flex';
     currentGameState = 'PLAYING';
@@ -1213,6 +1286,7 @@ function startGame() {
     
     countdownTimerId = setInterval(() => {
         if (currentGameState === 'PLAYING') {
+            if (startCountdownActive) return;
             if (gameMode === 'endless') {
                 survivalTime++;
                 gameTimer = survivalTime;
@@ -1549,7 +1623,11 @@ function update(dt) {
     }
 
     // --- 1. USER CHARACTER PHYSICS ---
-    if (playerChar.stunTimer > 0) {
+    if (startCountdownActive) {
+        playerChar.vx = 0;
+        playerChar.vy = 0;
+        playerChar.state = 'idle';
+    } else if (playerChar.stunTimer > 0) {
         playerChar.stunTimer -= dt;
         playerChar.state = 'idle';
         playerChar.vx *= Math.pow(0.90, dt);
@@ -1610,21 +1688,27 @@ function update(dt) {
 
     // --- 2. AI CHARACTER PHYSICS ---
     if (!opponentChar.fallingInHole) {
-        const isAIChaser = (selectedCharacter === 'asro'); 
-        updateAI(opponentChar, playerChar, isAIChaser, dt);
-
-        opponentChar.vx *= Math.pow(PHYSICS.drag, dt);
-        opponentChar.x += opponentChar.vx * dt;
-        opponentChar.y += opponentChar.vy * dt;
-
-        if (opponentChar.y < GROUND_Y) {
-            opponentChar.vy += PHYSICS.gravity * dt;
-            opponentChar.state = 'jump';
-        } else {
-            opponentChar.y = GROUND_Y;
+        if (startCountdownActive || (selectedCharacter === 'asro' && goofyChaseDelayActive)) {
+            opponentChar.vx = 0;
             opponentChar.vy = 0;
-            opponentChar.jumping = false;
-            opponentChar.state = Math.abs(opponentChar.vx) > 0.5 ? 'run' : 'idle';
+            opponentChar.state = 'idle';
+        } else {
+            const isAIChaser = (selectedCharacter === 'asro'); 
+            updateAI(opponentChar, playerChar, isAIChaser, dt);
+
+            opponentChar.vx *= Math.pow(PHYSICS.drag, dt);
+            opponentChar.x += opponentChar.vx * dt;
+            opponentChar.y += opponentChar.vy * dt;
+
+            if (opponentChar.y < GROUND_Y) {
+                opponentChar.vy += PHYSICS.gravity * dt;
+                opponentChar.state = 'jump';
+            } else {
+                opponentChar.y = GROUND_Y;
+                opponentChar.vy = 0;
+                opponentChar.jumping = false;
+                opponentChar.state = Math.abs(opponentChar.vx) > 0.5 ? 'run' : 'idle';
+            }
         }
     } else {
         opponentChar.y += 6 * dt;
@@ -1648,9 +1732,19 @@ function update(dt) {
     if (opponentChar.invincibleTimer > 0) opponentChar.invincibleTimer -= dt;
     if (asro.speedBoostTimer > 0) asro.speedBoostTimer -= dt;
 
+    if (goofyChaseDelayActive) {
+        goofyChaseDelayTimer -= dt / 60;
+        if (goofyChaseDelayTimer <= 0) {
+            goofyChaseDelayActive = false;
+        }
+    }
+
     // Apply auto base scroll
-    let autoScroll = PHYSICS.baseSpeed * 0.7 * endlessSpeedFactor;
-    if (overdriveActive) autoScroll *= 1.35; 
+    let autoScroll = 0;
+    if (!startCountdownActive) {
+        autoScroll = PHYSICS.baseSpeed * 0.7 * endlessSpeedFactor;
+        if (overdriveActive) autoScroll *= 1.35; 
+    }
     
     if (!playerChar.fallingInHole) playerChar.x += autoScroll * dt;
     if (!opponentChar.fallingInHole) opponentChar.x += autoScroll * dt;
@@ -1825,8 +1919,12 @@ function update(dt) {
         if (ob.type === 'hole') {
             if (!playerChar.fallingInHole && playerChar.invincibleTimer <= 0 && checkHoleCollision(playerChar, ob)) {
                 if (gameMode === 'endless') {
-                    endGame('ai');
-                    return;
+                    playerObstacleHits++;
+                    spawnFloatText(playerChar.x, playerChar.y - 150, `HITS: ${playerObstacleHits}/3`, "#ff0000");
+                    if (playerObstacleHits >= 3) {
+                        endGame('ai');
+                        return;
+                    }
                 }
                 playerChar.fallingInHole = true;
                 playerChar.holeTimer = 60;
@@ -1880,6 +1978,16 @@ function update(dt) {
             
             spawnFloatText(playerChar.x, playerChar.y - 120, "STUNNED!", "#ff3300");
             Sound.playHurt();
+            
+            if (gameMode === 'endless') {
+                playerObstacleHits++;
+                spawnFloatText(playerChar.x, playerChar.y - 150, `HITS: ${playerObstacleHits}/3`, "#ff0000");
+                if (playerObstacleHits >= 3) {
+                    endGame('ai');
+                    return;
+                }
+            }
+
             const pCount = isMobileDevice ? 5 : 10;
             for (let i = 0; i < pCount; i++) {
                 spawnParticle(playerChar.x, playerChar.y - playerChar.h/2, (Math.random() - 0.5)*8, (Math.random() - 0.5)*8, '#ff0055', 4, 30);
@@ -1937,7 +2045,7 @@ function update(dt) {
     }
 
     // --- 7. CATCH CONDITIONS ---
-    if (!goofy.fallingInHole && !asro.fallingInHole && checkAABB(goofy, asro)) {
+    if (!startCountdownActive && !goofyChaseDelayActive && !goofy.fallingInHole && !asro.fallingInHole && checkAABB(goofy, asro)) {
         if (selectedCharacter === 'goofy') {
             let allCollected = true;
             let remainingCount = 0;
@@ -2247,6 +2355,35 @@ function draw() {
 
     ctx.restore(); 
 
+    if (startCountdownActive) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = "#ff007f";
+        ctx.font = "bold 32px 'Press Start 2P', monospace";
+        ctx.shadowColor = "#ff007f";
+        ctx.shadowBlur = 10;
+        ctx.fillText("HEAD START!", GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60);
+
+        ctx.fillStyle = "#00ffff";
+        ctx.shadowColor = "#00ffff";
+        ctx.shadowBlur = 15;
+        let countText = startCountdownVal;
+        if (startCountdownVal === 0) {
+            countText = "START!";
+            ctx.fillStyle = "#00ff66";
+            ctx.shadowColor = "#00ff66";
+        }
+        ctx.font = "bold 72px 'Press Start 2P', monospace";
+        ctx.fillText(countText, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 30);
+
+        ctx.restore();
+    }
+
     // --- DRAW CHAR CARD PREVIEWS DURING CHARACTER SELECTION STATE ---
     if (currentGameState === 'CHARSELECT') {
         drawMenuPreviews();
@@ -2362,6 +2499,7 @@ function endGame(winner) {
 
     if (gameMode === 'endless') {
         document.getElementById('endless-stats-panel').classList.remove('hidden');
+        document.getElementById('winner-card-container').classList.add('hidden');
 
         let bestScore = parseInt(localStorage.getItem('goofy_hat_high_score') || '0', 10);
         if (playerChar.score > bestScore) {
@@ -2369,35 +2507,26 @@ function endGame(winner) {
             localStorage.setItem('goofy_hat_high_score', bestScore.toString());
         }
 
+        document.getElementById('endless-stat-score').innerText = playerChar.score;
         document.getElementById('endless-stat-time').innerText = `${survivalTime} SECONDS`;
-        document.getElementById('endless-stat-distance').innerText = `${distanceCovered} METERS`;
         document.getElementById('endless-stat-chess').innerText = `${totalChessCollected} PIECES`;
         document.getElementById('endless-stat-best').innerText = bestScore;
 
         playAgainBtn.innerText = "RETRY";
         exitWinBtn.innerText = "MAIN MENU";
 
-        if (selectedCharacter === 'goofy') {
-            banner.innerText = "GAME OVER! YOU FELL IN A HOLE!";
-            banner.style.color = "#ff3366";
-            banner.style.textShadow = "0 0 10px #ff3366";
-
-            winnerLabel.innerText = "ASRO (AI)";
-            winnerScore.innerText = `Score: ${asro.score}`;
-            loserLabel.innerText = "GOOFYGEN (YOU)";
-            loserScore.innerText = `Score: ${goofy.score}`;
-        } else {
+        if (playerObstacleHits >= 3) {
+            banner.innerText = "GAME OVER! OBSTACLE LIMIT REACHED!";
+        } else if (selectedCharacter === 'asro') {
             banner.innerText = "YOU WERE CAUGHT! GAME OVER!";
-            banner.style.color = "#ff3366";
-            banner.style.textShadow = "0 0 10px #ff3366";
-
-            winnerLabel.innerText = "GOOFYGEN (AI)";
-            winnerScore.innerText = `Score: ${goofy.score}`;
-            loserLabel.innerText = "ASRO (YOU)";
-            loserScore.innerText = `Score: ${asro.score}`;
+        } else {
+            banner.innerText = "GAME OVER!";
         }
+        banner.style.color = "#ff3366";
+        banner.style.textShadow = "0 0 10px #ff3366";
     } else {
         document.getElementById('endless-stats-panel').classList.add('hidden');
+        document.getElementById('winner-card-container').classList.remove('hidden');
 
         exitWinBtn.innerText = "EXIT";
 
@@ -2459,7 +2588,9 @@ function endGame(winner) {
     }
 
     showOverlay('winner-screen');
-    startEndingDances(winner);
+    if (gameMode !== 'endless') {
+        startEndingDances(winner);
+    }
 }
 
 function startEndingDances(winner) {
