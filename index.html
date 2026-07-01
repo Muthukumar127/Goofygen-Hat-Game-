@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Goofygen Hat: Goofygen (Kutty PR) Vs Asro (Dubai Mama)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Portrait Orientation Lock Message -->
+    <div id="rotate-device-overlay">
+        <div class="rotate-icon">📱🔄</div>
+        <h2>ROTATE YOUR DEVICE</h2>
+        <p>Please rotate your phone to Landscape mode to play Hat Hunt!</p>
+    </div>
+
+    <!-- CRT screen line overlay -->
+    <div class="crt-effect"></div>
+
+    <div id="game-wrapper">
+        <!-- Main Game Canvas -->
+        <canvas id="gameCanvas" width="1200" height="675"></canvas>
+
+        <!-- HUD Overlay (visible only while playing) -->
+        <div id="hud-overlay">
+            <!-- Top Left: Pause -->
+            <div class="hud-left">
+                <button class="btn-icon" id="btn-pause" title="Pause Game">⏸</button>
+            </div>
+
+            <!-- Top Center: Timer -->
+            <div class="timer-container" id="hud-timer-container">
+                <div class="timer-ring"></div>
+                <div id="timer-text">60</div>
+            </div>
+
+            <!-- Player HUD -->
+            <div class="player-hud goofy-hud" id="player-hud-box">
+                <div class="hud-header">
+                    <span class="hud-name" id="player-hud-name">PLAYER</span>
+                    <span class="hud-score" id="player-score">Score: 0</span>
+                </div>
+                <div class="speed-bar-container">
+                    <div class="speed-bar" id="player-speed-bar" style="width: 30%"></div>
+                </div>
+                <div class="chess-slots" id="player-chess-slots">
+                    <div class="chess-slot" data-index="1" title="Pawn"><img src="Assets/Chess Pices 1.png" alt="1"></div>
+                    <div class="chess-slot" data-index="2" title="Knight"><img src="Assets/Chess Pices 3.png" alt="2"></div>
+                    <div class="chess-slot" data-index="3" title="Bishop"><img src="Assets/Chess Pices 4.png" alt="3"></div>
+                    <div class="chess-slot" data-index="4" title="Rook"><img src="Assets/Chess Pices 2.png" alt="4"></div>
+                    <div class="chess-slot" data-index="5" title="Queen"><img src="Assets/Chess Pices 5.png" alt="5"></div>
+                    <div class="chess-slot" data-index="6" title="King"><img src="Assets/Chess Pices 6.png" alt="6"></div>
+                </div>
+            </div>
+
+            <!-- Opponent HUD -->
+            <div class="player-hud asro-hud" id="opponent-hud-box">
+                <div class="hud-header">
+                    <span class="hud-name" id="opponent-hud-name">OPPONENT (AI)</span>
+                    <div class="hat-status">
+                        <span id="hat-indicator">🤠 HAT</span>
+                    </div>
+                    <span class="hud-score" id="opponent-score">Score: 0</span>
+                </div>
+                <div class="speed-bar-container">
+                    <div class="speed-bar" id="opponent-speed-bar" style="width: 30%"></div>
+                </div>
+                <div class="chess-slots" id="opponent-chess-slots">
+                    <div class="chess-slot" data-index="1" title="Pawn"><img src="Assets/Chess Pices 1.png" alt="1"></div>
+                    <div class="chess-slot" data-index="2" title="Knight"><img src="Assets/Chess Pices 3.png" alt="2"></div>
+                    <div class="chess-slot" data-index="3" title="Bishop"><img src="Assets/Chess Pices 4.png" alt="3"></div>
+                    <div class="chess-slot" data-index="4" title="Rook"><img src="Assets/Chess Pices 2.png" alt="4"></div>
+                    <div class="chess-slot" data-index="5" title="Queen"><img src="Assets/Chess Pices 5.png" alt="5"></div>
+                    <div class="chess-slot" data-index="6" title="King"><img src="Assets/Chess Pices 6.png" alt="6"></div>
+                </div>
+            </div>
+
+            <!-- Level Badge at center-bottom -->
+            <div id="hud-level-badge">LEVEL 1: DUBAI STREET</div>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div id="mobile-controls" class="hidden">
+            <!-- Left Side: Movement Buttons -->
+            <div class="mobile-pad left-pad">
+                <button class="touch-btn" data-direction="left" title="Move Left">◀</button>
+                <button class="touch-btn" data-direction="right" title="Move Right">▶</button>
+            </div>
+            <!-- Right Side: Jump Button -->
+            <div class="mobile-pad right-pad">
+                <button class="touch-btn btn-jump" title="Jump">▲</button>
+            </div>
+        </div>
+
+        <!-- 1. MAIN MENU OVERLAY -->
+        <div class="overlay" id="main-menu">
+            <div class="title-container" style="margin-bottom: 15px;">
+                <h1 class="game-title" style="font-size: clamp(24px, 5.5vh, 40px); line-height: 1.2;margin-top: 20px;">GOOFYGEN HAT</h1>
+                <div class="game-subtitle" style="font-size: clamp(9px, 1.8vh, 14px); letter-spacing: 1px; margin-top: 5px;">Goofygen (Kutty PR) Vs Asro (Dubai Mama)</div>
+            </div>
+
+            <!-- <div class="story-box" style="margin-bottom: 15px; max-height: 140px; overflow-y: auto; text-align: left; font-size: clamp(10px, 1.8vh, 12px); padding: 12px; line-height: 1.5; border: 1px solid rgba(0, 255, 255, 0.35); background: rgba(10, 8, 22, 0.9);">
+                <strong>THE DUBAI PRANK:</strong> Goofygen (Kutty PR) is a famous chess challenger. Whoever loses must dance! One day, Asro (Dubai Mama) challenges him: <em>"If you beat me, I will give you a free Dubai trip."</em> Goofygen wins, and Asro takes him to Dubai. Goofygen carries his lucky special hat everywhere. But on the final day, Asro steals the hat as a prank! Goofygen returns to India, notices the missing hat, and realizes Asro took it. Angry and determined, Goofygen returns to Dubai to chase him down!
+            </div> -->
+
+            <div class="menu-flow-buttons">
+                <button class="btn-primary btn-menu-large" id="btn-menu-play-story">STORY MODE</button>
+                <button class="btn-primary btn-menu-large btn-menu-accent" id="btn-menu-play-endless" style="background: linear-gradient(135deg, #00ffff 0%, #3d3072 100%); border-color: #00ffff; color: #00ffff;">ENDLESS MODE</button>
+                <button class="btn-primary btn-menu-large btn-menu-accent" id="btn-menu-settings">SETTINGS</button>
+                <div style="display: flex; gap: 15px; width: 100%; max-width: 320px; margin-top: 5px;">
+                    <button class="btn-primary btn-menu-small" id="btn-menu-fs">FULLSCREEN</button>
+                    <button class="btn-primary btn-menu-small btn-menu-exit" id="btn-menu-exit">EXIT</button>
+                </div>
+            </div>
+
+            <div class="menu-footer" style="margin-top: 15px;">
+                Only one can win. The lucky hat decides everything.
+            </div>
+        </div>
+
+        <!-- 2. PLAYER SELECT MENU OVERLAY -->
+        <div class="overlay hidden" id="char-select-menu">
+            <h2 class="menu-heading" style="font-size: clamp(16px, 3vh, 24px); margin-bottom: 15px;">SELECT CHARACTER</h2>
+
+            <div class="menu-columns" style="margin-bottom: 5px;">
+                <!-- Goofygen Card -->
+                <div class="char-card goofy selected" id="char-card-goofy">
+                    <div class="char-avatar-container">
+                        <canvas class="char-preview-canvas" id="canvas-preview-goofy" width="100" height="110"></canvas>
+                    </div>
+                    <span class="char-name">Goofygen</span>
+                    <span class="char-role">Chaser (Kutty PR)</span>
+                    <p class="char-desc">Chase Asro(Dubai Mama).Collect 6 Chess Pieces,then catch Asro to recover hat!</p>
+                </div>
+
+                <!-- Asro Card -->
+                <div class="char-card asro" id="char-card-asro">
+                    <div class="char-avatar-container">
+                        <canvas class="char-preview-canvas" id="canvas-preview-asro" width="100" height="110"></canvas>
+                    </div>
+                    <span class="char-name">Asro</span>
+                    <span class="char-role">Runner (Dubai Mama)</span>
+                    <p class="char-desc">Escape Goofygen(Kutty PR).Collect 6 Chess Pieces,and survive the timer to keep stolen hat!</p>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 20px;">
+                <button class="btn-primary btn-char-select-back" id="btn-char-back">BACK</button>
+                <button class="btn-primary btn-char-select-start" id="btn-char-start">START GAME</button>
+            </div>
+        </div>
+
+        <!-- 3. INTRO SCREEN OVERLAY -->
+        <div class="overlay hidden" id="intro-screen">
+            <div class="intro-box">
+                <div class="intro-level-title" id="intro-level-title">LEVEL 1: DUBAI STREET</div>
+                <div class="intro-message" id="intro-message">Asro stole your hat! Catch him!</div>
+                <div class="intro-goal-indicator" id="intro-goal-text">GOAL: RECOVER THE HAT</div>
+                <div class="intro-ready" id="intro-ready-text">GET READY...</div>
+            </div>
+        </div>
+
+        <!-- 4. SETTINGS MENU OVERLAY -->
+        <div class="overlay hidden" id="settings-menu">
+            <h2 class="menu-heading" style="font-size: clamp(16px, 3vh, 24px); margin-bottom: 15px;">GAME SETTINGS</h2>
+
+            <div class="settings-box">
+                <div class="setting-row">
+                    <span>AUDIO SOUND</span>
+                    <button class="btn-icon" id="btn-settings-sound" style="width: 120px; font-family: 'Press Start 2P', monospace; font-size: 11px;">VOLUME: ON</button>
+                </div>
+                <div class="setting-row">
+                    <span>MOBILE CONTROLS</span>
+                    <button class="btn-icon" id="btn-settings-mobile" style="width: 120px; font-family: 'Press Start 2P', monospace; font-size: 11px;">ON SCREEN</button>
+                </div>
+                
+                <div class="settings-divider"></div>
+                
+                <!-- <div class="settings-guide">
+                    <h3>GAME CONTROLS GUIDE</h3>
+                    <p><strong>PC Keyboard:</strong> Run Left = <code>A</code> / <code>←</code> | Run Right = <code>D</code> / <code>→</code> | Jump = <code>Space</code> / <code>W</code> / <code>↑</code></p>
+                    <p><strong>Mobile/Tablet:</strong> On-screen pads. Left side = Left run. Right side = Right run & JUMP.</p>
+                </div> -->
+            </div>
+
+            <button class="btn-primary" id="btn-settings-back" style="padding: 12px 40px; font-size: 12px; margin-top: 15px;">BACK TO MENU</button>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="overlay hidden" id="pause-menu">
+            <h1 class="game-title" style="font-size: 28px; margin-bottom: 30px;">GAME PAUSED</h1>
+            <div style="display: flex; gap: 15px;">
+                <button class="btn-primary" id="btn-resume" style="padding: 12px 30px; font-size: 13px;">RESUME</button>
+                <button class="btn-primary" id="btn-restart" style="padding: 12px 30px; font-size: 13px; background: linear-gradient(135deg, #00ffff 0%, #3d3072 100%); border-bottom-color: #1a4f5f;">RESTART LEVEL</button>
+                <button class="btn-primary" id="btn-exit-pause" style="padding: 12px 30px; font-size: 13px; background: linear-gradient(135deg, #cc3300 0%, #660000 100%); border-bottom-color: #330000;">EXIT</button>
+            </div>
+        </div>
+
+        <!-- Winner / Game Over Overlay -->
+        <div class="overlay hidden" id="winner-screen">
+            <h2 id="winner-banner">GOOFYGEN WINS THE LEVEL!</h2>
+            
+
+            <div class="game-stats-panel hidden" id="endless-stats-panel">
+                <!-- <div class="stat-item">
+                    <span class="stat-label">SURVIVAL TIME</span>
+                    <span class="stat-val" id="endless-stat-time">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">DISTANCE</span>
+                    <span class="stat-val" id="endless-stat-distance">0 METERS</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">CHESS COLLECTED</span>
+                    <span class="stat-val" id="endless-stat-chess">0 PIECES</span>
+                </div> -->
+                <!-- <div class="stat-item">
+                    <span class="stat-label">BEST SCORE</span>
+                    <span class="stat-val" id="endless-stat-best">0</span>
+                </div> -->
+            </div>
+
+            <div id="winner-card-container">
+                <!-- Winner card -->
+                <div class="winner-dance-box gold">
+                    <div class="crown-tag">👑 WINNER</div>
+                    <canvas class="winner-canvas-dance" id="winner-dance-canvas"></canvas>
+                    <span class="dance-label" id="winner-name-label">PLAYER</span>
+                    <span class="dance-score" id="winner-score-label">Score: 1200</span>
+                </div>
+
+                <!-- Loser card -->
+                <div class="winner-dance-box silver">
+                    <canvas class="winner-canvas-dance" id="loser-dance-canvas"></canvas>
+                    <span class="dance-label" id="loser-name-label">AI OPPONENT</span>
+                    <span class="dance-score" id="loser-score-label">Score: 400</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px;">
+                <button class="btn-primary" id="btn-play-again">ADVANCE TO LEVEL 2</button>
+                <button class="btn-primary" id="btn-exit-win" style="background: linear-gradient(135deg, #cc3300 0%, #660000 100%); border-bottom-color: #330000;">EXIT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Game JavaScript -->
+    <script src="game.js"></script>
+</body>
+</html>
